@@ -1,0 +1,668 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Genius Bodies | Phase 2 Master Protocol</title>
+    
+    <!-- GOOGLE ANALYTICS 4 -->
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-5TXM7N1DGK"></script>
+    <script>
+      window.dataLayer = window.dataLayer || [];
+      function gtag(){dataLayer.push(arguments);}
+      gtag('js', new Date());
+      gtag('config', 'G-5TXM7N1DGK');
+    </script>
+
+    <!-- STYLING ENGINE -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Oxanium:wght@400;600;700;800&family=Saira:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        'genius-black': '#000000',
+                        'genius-garnet': '#960502',
+                        'genius-gold': '#FFBF00',
+                        'genius-gray': '#1F2937',
+                    },
+                    fontFamily: {
+                        'mech': ['Oxanium', 'cursive'],
+                        'data': ['Saira', 'sans-serif'],
+                    },
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body { background-color: #000000; color: #e5e7eb; -webkit-tap-highlight-color: transparent; }
+        
+        /* UI SHAPES */
+        .shape-tactical { clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 10px 100%, 0 calc(100% - 10px), 0 10px); }
+        .btn-wrapper {
+            background-color: #FFBF00; padding: 1px;
+            clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 8px 100%, 0 calc(100% - 8px), 0 8px);
+            transition: all 0.1s ease; cursor: pointer; display: inline-block;
+        }
+        .btn-wrapper:active { transform: scale(0.96); }
+        .btn-inner {
+            background-color: #960502; height: 100%; width: 100%;
+            clip-path: polygon(7px 0, 100% 0, 100% calc(100% - 7px), calc(100% - 7px) 100%, 7px 100%, 0 calc(100% - 7px), 0 7px);
+            display: flex; align-items: center; justify-content: center;
+            color: white; font-family: 'Oxanium', cursive; font-weight: 700; text-transform: uppercase;
+        }
+        
+        /* SUPERSET COLORING (Alternating) */
+        .ss-tint-A, .ss-tint-C { background-color: transparent; border-left: 2px solid #333; }
+        .ss-tint-B, .ss-tint-D { background-color: rgba(150, 5, 2, 0.25); border-left: 2px solid #960502; }
+
+        /* ANIMATIONS */
+        @keyframes pulse-gold { 0%, 100% { color: #FFBF00; text-shadow: 0 0 10px rgba(255, 191, 0, 0.5); } 50% { color: #fff; text-shadow: none; } }
+        .timer-work { color: #FFBF00; animation: pulse-gold 2s infinite; }
+        .timer-rest { color: #960502; }
+        .timer-prep { color: #3b82f6; } 
+
+        /* UTILS */
+        .mech-table th { text-align: left; padding: 10px 5px; border-bottom: 2px solid #FFBF00; color: #FFBF00; font-family: 'Oxanium'; font-size: 0.8rem; letter-spacing: 0.05em; }
+        .mech-table td { padding: 12px 5px; border-bottom: 1px solid #111; font-family: 'Saira'; font-size: 0.9rem; vertical-align: top; }
+        .mech-table tr:last-child td { border-bottom: none; }
+        
+        .active-tab { background-color: #FFBF00; color: black; border: 1px solid #FFBF00; box-shadow: 0 0 15px rgba(255,191,0,0.2); }
+        .inactive-tab { background-color: #111; color: #666; border: 1px solid #333; }
+        
+        /* CORNER TIMER */
+        #corner-timer {
+            transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            transform-origin: bottom right;
+        }
+        .timer-hidden { transform: scale(0); opacity: 0; pointer-events: none; }
+        .timer-visible { transform: scale(1); opacity: 1; pointer-events: auto; }
+        
+    </style>
+</head>
+<body class="font-data min-h-screen flex flex-col bg-black overflow-x-hidden">
+
+    <!-- HEADER -->
+    <header class="p-3 border-b border-gray-900 bg-black/95 sticky top-0 z-40 backdrop-blur-md">
+        <div class="max-w-2xl mx-auto flex justify-between items-center">
+            <div>
+                <h1 class="font-mech text-lg sm:text-xl text-white font-bold tracking-wider">GENIUS BODIES PHASE 2 PROTOCOL</h1>
+            </div>
+            <!-- TRACK SELECTOR -->
+            <select id="trackSelect" onchange="loadProgram(true)" class="bg-gray-900 text-genius-gold border border-genius-gold font-mech text-xs py-1 px-2 rounded-none shape-tactical focus:outline-none uppercase">
+                <option value="BW">BODYWEIGHT</option>
+                <option value="DBKB">DB / KETTLEBELL</option>
+                <option value="BB">BARBELL</option>
+                <option value="GLOBAL">GLOBAL (GYM)</option>
+            </select>
+        </div>
+    </header>
+
+    <!-- MAIN CONTENT -->
+    <main class="flex-grow p-3 max-w-2xl mx-auto w-full pb-32">
+        
+        <!-- WEEK TABS -->
+        <div class="grid grid-cols-4 gap-1 mb-6">
+            <button onclick="setWeek(1)" id="w1-btn" class="active-tab py-2 font-mech font-bold text-xs shape-tactical transition">WK 1<br><span class="text-[8px] opacity-75">HYPERTROPHY</span></button>
+            <button onclick="setWeek(2)" id="w2-btn" class="inactive-tab py-2 font-mech font-bold text-xs shape-tactical transition">WK 2<br><span class="text-[8px] opacity-75">STR & PWR</span></button>
+            <button onclick="setWeek(3)" id="w3-btn" class="inactive-tab py-2 font-mech font-bold text-xs shape-tactical transition">WK 3<br><span class="text-[8px] opacity-75">ENDURANCE</span></button>
+            <button onclick="setWeek(4)" id="w4-btn" class="inactive-tab py-2 font-mech font-bold text-xs shape-tactical transition">WK 4<br><span class="text-[8px] opacity-75">METABOLIC</span></button>
+        </div>
+
+        <!-- DAY TABS -->
+        <div class="flex justify-center gap-6 mb-6 border-b border-gray-900 pb-2">
+            <button onclick="setDay('MON')" id="d-mon" class="text-genius-gold border-b-2 border-genius-gold pb-1 font-mech font-bold text-sm tracking-widest transition-colors">DAY 1</button>
+            <button onclick="setDay('WED')" id="d-wed" class="text-gray-600 border-b-2 border-transparent pb-1 font-mech font-bold text-sm tracking-widest transition-colors hover:text-gray-400">DAY 2</button>
+            <button onclick="setDay('FRI')" id="d-fri" class="text-gray-600 border-b-2 border-transparent pb-1 font-mech font-bold text-sm tracking-widest transition-colors hover:text-gray-400">DAY 3</button>
+        </div>
+
+        <!-- INFO CARD -->
+        <div class="mb-4">
+            <h2 id="workout-title" class="font-mech text-xl sm:text-2xl text-white uppercase leading-none mb-1 tracking-wide">...</h2>
+            <div class="flex items-center gap-2 mb-2">
+                <span id="workout-focus" class="text-genius-gold text-[10px] font-bold uppercase tracking-widest bg-gray-900 px-2 py-1 shape-tactical">...</span>
+            </div>
+            <p id="protocol-text" class="text-xs text-gray-400 font-mono border-l-2 border-genius-garnet pl-2 leading-tight">...</p>
+        </div>
+
+        <!-- EXERCISE LIST -->
+        <div class="mb-12">
+            <table class="w-full mech-table">
+                <thead>
+                    <tr>
+                        <th width="15%">SET</th>
+                        <th width="55%">MOVEMENT</th>
+                        <th width="30%">RX</th>
+                    </tr>
+                </thead>
+                <tbody id="exercise-list">
+                    <!-- JS Injects Rows Here -->
+                </tbody>
+            </table>
+        </div>
+
+    </main>
+
+    <!-- FOOTER (STATIC AT BOTTOM OF CONTENT) -->
+    <footer class="w-full text-center py-12 mt-auto border-t border-gray-900 bg-black">
+        <p class="text-white text-[12px] font-mech font-bold tracking-widest mb-2">2025 GENIUS BODIES LLC.</p>
+        <p class="text-genius-garnet text-[10px] font-mech font-bold tracking-widest">AGUILA TECH & MARKETING EXECUTION</p>
+    </footer>
+
+    <!-- LAUNCH BUTTON (BOUNCING) -->
+    <button onclick="openTimer()" id="launch-btn" class="fixed bottom-6 right-4 z-40 btn-wrapper shadow-2xl animate-bounce">
+        <span class="btn-inner px-4 py-3 flex flex-col items-center gap-1 border border-white/10">
+            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+            <span class="text-[9px] tracking-widest">LAUNCH COACH</span>
+        </span>
+    </button>
+
+    <!-- COMPACT DIGITAL COACH (CORNER POPUP) -->
+    <div id="corner-timer" class="fixed bottom-4 right-4 z-50 w-64 bg-black border border-genius-gold p-4 shadow-[0_0_20px_rgba(0,0,0,0.9)] timer-hidden shape-tactical">
+        
+        <!-- Header -->
+        <div class="flex justify-between items-start mb-2">
+            <div class="flex flex-col">
+                <span class="text-[10px] text-gray-500 font-mech tracking-widest">DIGITAL COACH</span>
+                <span id="timer-mode-label" class="text-[10px] text-genius-gold font-bold uppercase">READY</span>
+            </div>
+            <button onclick="closeTimer()" class="text-gray-500 hover:text-white"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>
+        </div>
+
+        <!-- Timer Display -->
+        <div class="text-center mb-3 relative">
+            <div id="timer-display" class="font-mech text-5xl font-bold text-white tabular-nums leading-none">00:00</div>
+            <div id="cycle-display" class="font-mono text-xs text-genius-garnet font-bold hidden mt-1">ROUND 1/18</div>
+            <div id="movement-display" class="font-mech text-[10px] text-genius-gold font-bold mt-1 uppercase tracking-widest hidden truncate px-1">...</div>
+        </div>
+
+        <!-- Controls -->
+        <div class="grid grid-cols-2 gap-2">
+            <button onclick="handleTimerAction()" class="btn-wrapper w-full">
+                <span id="btn-main-text" class="btn-inner py-2 text-xs">START</span>
+            </button>
+            <button onclick="resetTimer()" class="btn-wrapper w-full">
+                <span class="btn-inner bg-gray-800 py-2 text-xs">RESET</span>
+            </button>
+        </div>
+        
+        <!-- Voice Toggle -->
+        <div class="mt-3 flex justify-center items-center gap-2 opacity-50 hover:opacity-100 transition">
+            <input type="checkbox" id="voice-toggle" checked class="accent-genius-gold h-3 w-3">
+            <label for="voice-toggle" class="text-[9px] text-gray-300 font-mech cursor-pointer">AUDIO CUES ON</label>
+        </div>
+    </div>
+
+    <!-- JAVASCRIPT LOGIC -->
+    <script>
+        const PROGRAMS = {
+            'BW': {
+                1: { 
+                    'MON': { title: "HYPERTROPHY DAY ONE", focus: "LOWER PULL / UPPER PUSH", protocol: "4 Sets | 10 Reps | 20s Rest", mode: "rest20", exercises: [
+                        {ss:"A", name:"Bodyweight RDLs", det:"10 Reps"}, {ss:"A", name:"Pushups", det:"10 Reps"},
+                        {ss:"B", name:"Bulgarian Split Squat", det:"10 Reps"}, {ss:"B", name:"Tricep Dips", det:"10 Reps"},
+                        {ss:"C", name:"BW Good Mornings", det:"10 Reps"}, {ss:"C", name:"Plank Builders", det:"10 Reps"},
+                        {ss:"D", name:"Dive Bombers", det:"10 Reps"}, {ss:"D", name:"Plank Oblique Crunch", det:"10 Reps"}
+                    ]},
+                    'WED': { title: "HYPERTROPHY DAY TWO", focus: "LOWER PUSH / UPPER PULL", protocol: "4 Sets | 10 Reps | 20s Rest", mode: "rest20", exercises: [
+                        {ss:"A", name:"Tempo Air Squats", det:"10 Reps"}, {ss:"A", name:"Hand Release Pushups", det:"10 Reps"},
+                        {ss:"B", name:"Tempo Reverse Lunges", det:"10 Reps"}, {ss:"B", name:"BW Bicep Bridge", det:"10 Reps"},
+                        {ss:"C", name:"Supinated Towel Row", det:"10 Reps"}, {ss:"C", name:"Plank w/ Hip Dips", det:"10 Reps"},
+                        {ss:"D", name:"Glute Bridges", det:"10 Reps"}, {ss:"D", name:"Curl-ups", det:"10 Reps"}
+                    ]},
+                    'FRI': { title: "HYPERTROPHY DAY THREE", focus: "FULL BODY / HINGE & PUSH", protocol: "4 Sets | 10 Reps | 20s Rest", mode: "rest20", exercises: [
+                        {ss:"A", name:"Sumo Deadlifts (BW)", det:"10 Reps"}, {ss:"A", name:"Wide Hand Release Pushups", det:"10 Reps"},
+                        {ss:"B", name:"Wide Good Mornings", det:"10 Reps"}, {ss:"B", name:"Tricep Dips", det:"10 Reps"},
+                        {ss:"C", name:"Glute Bridges", det:"10 Reps"}, {ss:"C", name:"Diamond Pushups", det:"10 Reps"},
+                        {ss:"D", name:"Hollow Body Hold", det:"10 Reps"}, {ss:"D", name:"Flutter Kicks", det:"10 Reps"}
+                    ]}
+                },
+                2: { 
+                    'MON': { title: "STRENGTH & POWER DAY ONE", focus: "FORCE OUTPUT", protocol: "4 Sets | 9/6 Reps | 90s Rest", mode: "rest90", exercises: [
+                        {ss:"A", name:"Tempo Squats", det:"9 Reps / 90s"}, {ss:"A", name:"Jump Squats", det:"6 Reps"},
+                        {ss:"B", name:"Pushups (Tempo)", det:"9 Reps / 90s"}, {ss:"B", name:"Shoulder Taps", det:"6/Side"},
+                        {ss:"C", name:"Walking Lunges", det:"9/Leg / 90s"}, {ss:"C", name:"Speed Skaters", det:"6/Side"},
+                        {ss:"D", name:"1 Min Plank Hold", det:"60s / 90s"}, {ss:"D", name:"Mountain Climbers", det:"20 Total"}
+                    ]},
+                    'WED': { title: "STRENGTH & POWER DAY TWO", focus: "LOWER PUSH / UPPER PULL", protocol: "4 Sets | 9/6 Reps | 90s Rest", mode: "rest90", exercises: [
+                        {ss:"A", name:"Sumo Deadlifts", det:"9 Reps / 90s"}, {ss:"A", name:"Lunge w/ Skip Jump", det:"6/Leg"},
+                        {ss:"B", name:"Towel Rows", det:"9 Reps / 90s"}, {ss:"B", name:"Lying Toe Reaches", det:"20 Total"},
+                        {ss:"C", name:"Bear Crawl", det:"10 Steps / 90s"}, {ss:"C", name:"Plank Hop to Pike", det:"6 Reps"},
+                        {ss:"D", name:"Inverted Row", det:"9 Reps / 90s"}, {ss:"D", name:"Wall Power Pushes", det:"6 Reps"}
+                    ]},
+                    'FRI': { title: "STRENGTH & POWER DAY THREE", focus: "DYNAMIC FULL BODY", protocol: "4 Sets | 9/6 Reps | 90s Rest", mode: "rest90", exercises: [
+                        {ss:"A", name:"Cossack Squat", det:"9/Side / 90s"}, {ss:"A", name:"Alt Jump Lunges", det:"6/Leg"},
+                        {ss:"B", name:"Wide Pushups", det:"9 Reps / 90s"}, {ss:"B", name:"Knee to Elbow", det:"12/Side"},
+                        {ss:"C", name:"Bear Crawl", det:"10 Steps / 90s"}, {ss:"C", name:"Plank Hop to Pike", det:"6 Reps"},
+                        {ss:"D", name:"Inchworm (Hands)", det:"6 Reps / 90s"}, {ss:"D", name:"Burpee Star Jump", det:"6 Reps"}
+                    ]}
+                },
+                3: { 
+                    'MON': { title: "ENDURANCE & STABILITY DAY ONE", focus: "INTERVALS", protocol: "Intervals | 45s Work / 15s Rest", mode: "interval45", exercises: [
+                        {ss:"A", name:"Alt Single Leg RDL", det:"45s"},
+                        {ss:"A", name:"Hand Release Pushups", det:"45s"},
+                        {ss:"B", name:"Alt Single Leg Glute", det:"45s"},
+                        {ss:"B", name:"Tricep Dips", det:"45s"},
+                        {ss:"C", name:"Dive Bombers", det:"45s"},
+                        {ss:"C", name:"Plank Hold", det:"45s"}
+                    ]},
+                    'WED': { title: "ENDURANCE & STABILITY DAY TWO", focus: "DENSITY AMRAP", protocol: "20 Min AMRAP | Continuous", mode: "amrap20", exercises: [
+                        {ss:"-", name:"Tempo Air Squats", det:"20 Reps"},
+                        {ss:"-", name:"Inverted Doorway Rows", det:"15 Reps"},
+                        {ss:"-", name:"Tempo Reverse Lunges", det:"20 Reps"},
+                        {ss:"-", name:"Bent Over Towel Rows", det:"15 Reps"},
+                        {ss:"-", name:"Alt Split Squat", det:"20 Reps"}
+                    ]},
+                    'FRI': { title: "ENDURANCE & STABILITY DAY THREE", focus: "PACING", protocol: "EMOM 18 Min | 60s Work", mode: "emom18", exercises: [
+                        {ss:"1", name:"Sumo Deadlifts (BW)", det:"60s"},
+                        {ss:"2", name:"Diamond Pushups", det:"60s"},
+                        {ss:"3", name:"Wide Good Mornings", det:"60s"},
+                        {ss:"4", name:"Dips", det:"60s"},
+                        {ss:"5", name:"Alt Single Leg Glute", det:"60s"},
+                        {ss:"6", name:"REST", det:"60s"}
+                    ]}
+                },
+                4: {
+                    'MON': { title: "METABOLIC CONDITIONING DAY ONE", focus: "AMRAP TEST", protocol: "20 Min AMRAP | Max Rounds", mode: "amrap20", exercises: [{ss:"-",name:"Pushups", det:"9 Reps"}, {ss:"-",name:"Doorway Rows", det:"12 Reps"}, {ss:"-",name:"Butterfly Situps", det:"15 Reps"}, {ss:"-",name:"Squats", det:"18 Reps"}] },
+                    'WED': { title: "METABOLIC CONDITIONING DAY TWO", focus: "FOR TIME", protocol: "3 Rounds For Time", mode: "fortime", exercises: [{ss:"-",name:"Bodyweight RDLs", det:"10 Reps"}, {ss:"-",name:"Curl-ups", det:"20 Reps"}, {ss:"-",name:"Dips", det:"10 Reps"}, {ss:"-",name:"Side Crunches", det:"20 Reps"}, {ss:"-",name:"Alt Reverse Lunges", det:"10 Reps"}, {ss:"-",name:"Mountain Climbers", det:"20 Reps"}] },
+                    'FRI': { title: "METABOLIC CONDITIONING DAY THREE", focus: "FIXED VOLUME", protocol: "5 Rounds For Time", mode: "fortime", exercises: [{ss:"-",name:"Walking Lunges", det:"20 (10/leg)"}, {ss:"-",name:"Lying Knees to Elbows", det:"15 Reps"}, {ss:"-",name:"Inchworm to Pushup", det:"10 Reps"}, {ss:"-",name:"Burpees", det:"5 Reps"}] }
+                }
+            },
+            'DBKB': {
+                1: {
+                    'MON': { title: "HYPERTROPHY DAY ONE", focus: "LOWER PULL / UPPER PUSH", protocol: "4 Sets | 10 Reps | 20s Rest", mode: "rest20", exercises: [{ss:"A",name:"DB/KB RDLs", det:"10 Reps"}, {ss:"A",name:"Floor Press", det:"10 Reps"}, {ss:"B",name:"Bulgarian Split Sq", det:"10 Reps"}, {ss:"B",name:"Arnold Press", det:"10 Reps"}, {ss:"C",name:"Side Delt Raise", det:"10 Reps"}, {ss:"C",name:"Tricep Kickback", det:"10 Reps"}] },
+                    'WED': { title: "HYPERTROPHY DAY TWO", focus: "LOWER PUSH / UPPER PULL", protocol: "4 Sets | 10 Reps | 20s Rest", mode: "rest20", exercises: [{ss:"A",name:"Front Rack Squat", det:"10 Reps"}, {ss:"A",name:"Alt Power Clean", det:"10 Reps"}, {ss:"B",name:"Single Arm Row", det:"10 Reps"}, {ss:"B",name:"Lunges", det:"10 Reps"}, {ss:"C",name:"Pullovers", det:"10 Reps"}, {ss:"C",name:"Curls", det:"10 Reps"}] },
+                    'FRI': { title: "HYPERTROPHY DAY THREE", focus: "VOLUME DENSITY", protocol: "4 Sets | 10 Reps | 20s Rest", mode: "rest20", exercises: [{ss:"A",name:"Sumo Deadlift", det:"10 Reps"}, {ss:"A",name:"Bench Press", det:"10 Reps"}, {ss:"B",name:"Front Good Morning", det:"10 Reps"}, {ss:"B",name:"Front Raise", det:"10 Reps"}, {ss:"C",name:"Wtd Glute Bridge", det:"10 Reps"}, {ss:"C",name:"Shoulder Shrug", det:"10 Reps"}] }
+                },
+                2: {
+                    'MON': { title: "STRENGTH & POWER DAY ONE", focus: "MUSCLE PAIR", protocol: "4 Sets | 9/6 Reps | 90s Rest", mode: "rest90", exercises: [{ss:"A",name:"Front Squats", det:"9 Reps / 90s"}, {ss:"A",name:"Jump Squats", det:"6 Reps"}, {ss:"B",name:"Bench Press", det:"9 Reps / 90s"}, {ss:"B",name:"Push Press", det:"6 Reps"}, {ss:"C",name:"Skullcrushers", det:"9 Reps / 90s"}, {ss:"C",name:"Dips", det:"6 Reps"}, {ss:"D",name:"Two-Hand Row", det:"9 Reps / 90s"}, {ss:"D",name:"Clean High Pull", det:"6 Reps"}] },
+                    'WED': { title: "STRENGTH & POWER DAY TWO", focus: "MUSCLE PAIR", protocol: "4 Sets | 9/6 Reps | 90s Rest", mode: "rest90", exercises: [{ss:"A",name:"DB/KB RDLs", det:"9 Reps / 90s"}, {ss:"A",name:"Swings", det:"6 Reps"}, {ss:"B",name:"Bench Press", det:"9 Reps / 90s"}, {ss:"B",name:"Floor Press", det:"6 Reps"}, {ss:"C",name:"Arnold Press", det:"9 Reps / 90s"}, {ss:"C",name:"Push Press", det:"6 Reps"}, {ss:"D",name:"Skullcrushers", det:"9 Reps / 90s"}, {ss:"D",name:"Close Grip Press", det:"6 Reps"}] },
+                    'FRI': { title: "STRENGTH & POWER DAY THREE", focus: "MUSCLE PAIR", protocol: "4 Sets | 9/6 Reps | 90s Rest", mode: "rest90", exercises: [{ss:"A",name:"Wtd Step-Ups", det:"9 Reps / 90s"}, {ss:"A",name:"Jump Lunges", det:"6 Reps"}, {ss:"B",name:"Clean High Pull", det:"9 Reps / 90s"}, {ss:"B",name:"Snatch", det:"6 Reps"}, {ss:"C",name:"Reverse Curls", det:"9 Reps / 90s"}, {ss:"C",name:"Hammer Curls", det:"6 Reps"}, {ss:"D",name:"Thrusters", det:"9 Reps / 90s"}, {ss:"D",name:"Man Makers", det:"6 Reps"}] }
+                },
+                3: {
+                    'MON': { title: "ENDURANCE & STABILITY DAY ONE", focus: "STABILITY INTERVAL", protocol: "Intervals | 45s Work / 15s Rest", mode: "interval45", exercises: [{ss:"A",name:"DB/KB RDLs", det:"45s"}, {ss:"A",name:"Bulgarian Split Squat", det:"45s"}, {ss:"B",name:"DB/KB Floor Press", det:"45s"}, {ss:"B",name:"Bent Over Tri Ext", det:"45s"}, {ss:"C",name:"DB/KB Arnold Press", det:"45s"}, {ss:"C",name:"Side Delt Raise", det:"45s"}] },
+                    'WED': { title: "ENDURANCE & STABILITY DAY TWO", focus: "PULL DENSITY", protocol: "Intervals | 45s Work / 15s Rest", mode: "interval45", exercises: [
+                        {ss:"A", name:"Goblet Squat", det:"45s"}, {ss:"A", name:"Wtd Step-Ups", det:"45s"},
+                        {ss:"B", name:"Bent Over Row", det:"45s"}, {ss:"B", name:"Hammer Curls", det:"45s"},
+                        {ss:"C", name:"Reverse Lunge", det:"45s"}, {ss:"C", name:"Reverse Fly", det:"45s"}
+                    ]},
+                    'FRI': { title: "ENDURANCE & STABILITY DAY THREE", focus: "VOLUME FINISH", protocol: "Intervals | 45s Work / 15s Rest", mode: "interval45", exercises: [
+                        {ss:"A", name:"Sumo Deadlift", det:"45s"}, {ss:"A", name:"Bench Press", det:"45s"},
+                        {ss:"B", name:"Front Good Morning", det:"45s"}, {ss:"B", name:"Front Raise", det:"45s"},
+                        {ss:"C", name:"Wtd Glute Bridge", det:"45s"}, {ss:"C", name:"Shrugs", det:"45s"}
+                    ]}
+                },
+                4: {
+                    'MON': { title: "METABOLIC CONDITIONING DAY ONE", focus: "AMRAP 15", protocol: "15 Min AMRAP | Max Rounds", mode: "amrap15", exercises: [
+                        {ss:"-",name:"DB/KB Thrusters", det:"10 Reps"}, 
+                        {ss:"-",name:"DB/KB Burpee Rows", det:"10 Reps"}, 
+                        {ss:"-",name:"Clean & Press", det:"5/Arm"}, 
+                        {ss:"-",name:"Front Rack Carry", det:"50ft / 20s"},
+                        {ss:"-",name:"Jump Squats (BW)", det:"15 Reps"}
+                    ]},
+                    'WED': { title: "METABOLIC CONDITIONING DAY TWO", focus: "EMOM 16", protocol: "EMOM 16 Min | 4 Rounds", mode: "emom-custom", duration: 16, exercises: [
+                        {ss:"1",name:"Clean High Pull", det:"15 Reps"}, 
+                        {ss:"2",name:"Overhead Press", det:"15 Reps"}, 
+                        {ss:"3",name:"Alt Reverse Lunges", det:"20/Leg"}, 
+                        {ss:"4",name:"Floor Wipers", det:"20 Total"},
+                        {ss:"5",name:"Burpees", det:"10 Reps"}
+                    ]},
+                    'FRI': { title: "METABOLIC CONDITIONING DAY THREE", focus: "CHIPPER", protocol: "For Time | 50 Reps Each", mode: "fortime", exercises: [
+                        {ss:"-",name:"Front Squats", det:"50 Reps"}, 
+                        {ss:"-",name:"Sumo Deadlift", det:"50 Reps"}, 
+                        {ss:"-",name:"Hammer Curls", det:"50 Reps"}, 
+                        {ss:"-",name:"Wtd Oblique Twists", det:"50 Total"},
+                        {ss:"-",name:"Hand Release Pushups", det:"50 Reps"}
+                    ]}
+                }
+            },
+            'BB': {
+                1: {
+                    'MON': { title: "HYPERTROPHY DAY ONE", focus: "LOWER PULL / UPPER PUSH", protocol: "4 Sets | 8 Reps | 20s Rest", mode: "rest20", exercises: [{ss:"A",name:"Barbell RDL", det:"8 Reps"}, {ss:"A",name:"Bench Press", det:"8 Reps"}, {ss:"B",name:"Split Squat", det:"8 Reps"}, {ss:"B",name:"Overhead Press", det:"8 Reps"}, {ss:"C",name:"Close Grip Bench", det:"8 Reps"}, {ss:"C",name:"Barbell Curls", det:"8 Reps"}, {ss:"D",name:"Plank Hold", det:"Core"}, {ss:"D",name:"Curl-ups", det:"Core"}] },
+                    'WED': { title: "HYPERTROPHY DAY TWO", focus: "LOWER PUSH / UPPER PULL", protocol: "4 Sets | 8 Reps | 20s Rest", mode: "rest20", exercises: [{ss:"A",name:"Back Squat", det:"8 Reps"}, {ss:"A",name:"Bent Over Row", det:"8 Reps"}, {ss:"B",name:"Rack Lunges", det:"8 Reps"}, {ss:"B",name:"Rev Curl", det:"8 Reps"}, {ss:"C",name:"Hip Thrusts", det:"8 Reps"}, {ss:"C",name:"Upright Row", det:"8 Reps"}, {ss:"D",name:"Side Plank", det:"Core"}, {ss:"D",name:"Bicycle Crunches", det:"Core"}] },
+                    'FRI': { title: "HYPERTROPHY DAY THREE", focus: "VOLUME FINISH", protocol: "4 Sets | 8 Reps | 20s Rest", mode: "rest20", exercises: [{ss:"A",name:"Sumo Deadlift", det:"8 Reps"}, {ss:"A",name:"Push Press", det:"8 Reps"}, {ss:"B",name:"Bent Over Row", det:"8 Reps"}, {ss:"B",name:"Close Grip Bench", det:"8 Reps"}, {ss:"C",name:"Upright Row", det:"8 Reps"}, {ss:"C",name:"Shrugs", det:"8 Reps"}, {ss:"D",name:"Leg Raises", det:"Core"}, {ss:"D",name:"Plank w/ Hip Dips", det:"Core"}] }
+                },
+                2: {
+                    'MON': { title: "STRENGTH & POWER DAY ONE", focus: "MUSCLE PAIR", protocol: "4 Sets | 9/6 Reps | 90s Rest", mode: "rest90", exercises: [{ss:"A",name:"Front Squat", det:"9 Reps / 90s"}, {ss:"A",name:"Jump Squats", det:"6 Reps"}, {ss:"B",name:"Bench Press", det:"9 Reps / 90s"}, {ss:"B",name:"Push Press", det:"6 Reps"}, {ss:"C",name:"Skullcrushers", det:"9 Reps / 90s"}, {ss:"C",name:"Weighted Dips", det:"6 Reps"}, {ss:"D",name:"Bent Over Row", det:"9 Reps / 90s"}, {ss:"D",name:"Clean High Pull", det:"6 Reps"}] },
+                    'WED': { title: "STRENGTH & POWER DAY TWO", focus: "MUSCLE PAIR", protocol: "4 Sets | 9/6 Reps | 90s Rest", mode: "rest90", exercises: [{ss:"A",name:"RDLs", det:"9 Reps / 90s"}, {ss:"A",name:"Fast RDL", det:"6 Reps"}, {ss:"B",name:"Bench Press", det:"9 Reps / 90s"}, {ss:"B",name:"Floor Press", det:"6 Reps"}, {ss:"C",name:"Overhead Press", det:"9 Reps / 90s"}, {ss:"C",name:"Push Press", det:"6 Reps"}, {ss:"D",name:"Skullcrushers", det:"9 Reps / 90s"}, {ss:"D",name:"Close Grip Bench", det:"6 Reps"}] },
+                    'FRI': { title: "STRENGTH & POWER DAY THREE", focus: "MUSCLE PAIR", protocol: "4 Sets | 9/6 Reps | 90s Rest", mode: "rest90", exercises: [{ss:"A",name:"Split Squat", det:"9 Reps / 90s"}, {ss:"A",name:"Jump Lunges", det:"6 Reps"}, {ss:"B",name:"Clean High Pull", det:"9 Reps / 90s"}, {ss:"B",name:"Power Snatch", det:"6 Reps"}, {ss:"C",name:"Reverse Curl", det:"9 Reps / 90s"}, {ss:"C",name:"Barbell Curl", det:"6 Reps"}, {ss:"D",name:"Thrusters", det:"9 Reps / 90s"}, {ss:"D",name:"Burpee Clean", det:"6 Reps"}] }
+                },
+                3: {
+                    'MON': { title: "ENDURANCE & STABILITY DAY ONE", focus: "INTERVALS", protocol: "Intervals | 45s Work / 15s Rest", mode: "interval45", exercises: [{ss:"A",name:"RDL", det:"45s"}, {ss:"A",name:"Split Squat", det:"45s"}, {ss:"B",name:"Bench Press", det:"45s"}, {ss:"B",name:"Close Grip Bench", det:"45s"}, {ss:"C",name:"Overhead Press", det:"45s"}, {ss:"C",name:"Front Raises", det:"45s"}] },
+                    'WED': { title: "ENDURANCE & STABILITY DAY TWO", focus: "DENSITY AMRAP", protocol: "20 Min AMRAP | Continuous", mode: "amrap20", exercises: [{ss:"-",name:"Back Squat", det:"10 Reps"}, {ss:"-",name:"Rows", det:"10 Reps"}, {ss:"-",name:"Front Squat", det:"10 Reps"}, {ss:"-",name:"Rev Curl", det:"15 Reps"}, {ss:"-",name:"Hip Thrust", det:"15 Reps"}, {ss:"-",name:"Upright Row", det:"15 Reps"}] },
+                    'FRI': { title: "ENDURANCE & STABILITY DAY THREE", focus: "PACING", protocol: "EMOM 18 Min | 60s Work", mode: "emom18", exercises: [{ss:"1",name:"Sumo DL", det:"60s"}, {ss:"2",name:"Incline Bench", det:"60s"}, {ss:"3",name:"Good Morning", det:"60s"}, {ss:"4",name:"Close Grip", det:"60s"}, {ss:"5",name:"Split Squat", det:"60s"}, {ss:"6",name:"REST", det:"60s"}] }
+                },
+                4: {
+                    'MON': { title: "METABOLIC CONDITIONING DAY ONE", focus: "5 ROUNDS FOR TIME", protocol: "5 Rounds | For Time", mode: "fortime", exercises: [{ss:"-",name:"BB Thrusters", det:"7 Reps"}, {ss:"-",name:"Burpee Cleans", det:"7 Reps"}, {ss:"-",name:"Sumo Deadlift", det:"10 Reps"}, {ss:"-",name:"Mountain Climbers", det:"30 Total"}] },
+                    'WED': { title: "METABOLIC CONDITIONING DAY TWO", focus: "LADDER 10-1", protocol: "10-9-8...1 Reps | For Time", mode: "fortime", exercises: [{ss:"-",name:"Hang Cleans", det:"Descending"}, {ss:"-",name:"Overhead Press", det:"Descending"}, {ss:"-",name:"Alt Rev Lunge", det:"Descending"}, {ss:"-",name:"Burpees", det:"Descending"}] },
+                    'FRI': { title: "METABOLIC CONDITIONING DAY THREE", focus: "AMRAP 15", protocol: "15 Min AMRAP | Heavy", mode: "amrap15", exercises: [{ss:"-",name:"Front Squat", det:"8 Reps"}, {ss:"-",name:"Bent Over Row", det:"8 Reps"}, {ss:"-",name:"Shrugs", det:"12 Reps"}, {ss:"-",name:"Box Jumps", det:"10 Reps"}] }
+                }
+            },
+            'GLOBAL': {
+                1: {
+                    'MON': { title: "HYPERTROPHY DAY ONE", focus: "LOWER PULL / UPPER PUSH", protocol: "4 Sets | 8 Reps | 20s Rest", mode: "rest20", exercises: [{ss:"A",name:"Barbell RDL", det:"8 Reps"}, {ss:"A",name:"DB Bench", det:"8 Reps"}, {ss:"B",name:"BB Split Squat", det:"8 Reps"}, {ss:"B",name:"BB OHP", det:"8 Reps"}, {ss:"C",name:"Barbell Curls", det:"8 Reps"}, {ss:"C",name:"Side Delt Raise", det:"8 Reps"}, {ss:"D",name:"Leg Raises", det:"Core"}, {ss:"D",name:"Flutter Kicks", det:"Core"}] },
+                    'WED': { title: "HYPERTROPHY DAY TWO", focus: "LOWER PUSH / UPPER PULL", protocol: "4 Sets | 8 Reps | 20s Rest", mode: "rest20", exercises: [{ss:"A",name:"Back Squat", det:"8 Reps"}, {ss:"A",name:"Power Clean", det:"8 Reps"}, {ss:"B",name:"DB Step-Up", det:"8 Reps"}, {ss:"B",name:"Pull-ups", det:"8 Reps"}, {ss:"C",name:"DB Single Arm Row", det:"8 Reps"}, {ss:"C",name:"BB Rev Curl", det:"8 Reps"}, {ss:"D",name:"Side Plank", det:"Core"}, {ss:"D",name:"Bicycle Crunches", det:"Core"}] },
+                    'FRI': { title: "HYPERTROPHY DAY THREE", focus: "VOLUME FINISH", protocol: "4 Sets | 8 Reps | 20s Rest", mode: "rest20", exercises: [{ss:"A",name:"Sumo Deadlift", det:"8 Reps"}, {ss:"A",name:"Incline Bench", det:"8 Reps"}, {ss:"B",name:"Wide Good Morning", det:"8 Reps"}, {ss:"B",name:"Arnold Press", det:"8 Reps"}, {ss:"C",name:"Wtd Glute Bridges", det:"8 Reps"}, {ss:"C",name:"Weighted Dips", det:"8 Reps"}, {ss:"D",name:"Reverse Crunch", det:"Core"}, {ss:"D",name:"Plank Builders", det:"Core"}] }
+                },
+                2: {
+                    'MON': { title: "STRENGTH & POWER DAY ONE", focus: "SANDBAG / BOX JUMPS", protocol: "4 Sets | 9/6 Reps | 90s Rest", mode: "rest90", exercises: [{ss:"A",name:"Barbell RDL", det:"9 Reps / 90s"}, {ss:"A",name:"Box Jumps", det:"6 Reps"}, {ss:"B",name:"DB Bench", det:"9 Reps / 90s"}, {ss:"B",name:"Hang Clean", det:"6 Reps"}, {ss:"C",name:"Sandbag DL", det:"9 Reps / 90s"}, {ss:"C",name:"Sandbag Toss", det:"6 Reps"}, {ss:"D",name:"Plank Hold", det:"Core"}, {ss:"D",name:"Curl-ups", det:"Core"}] },
+                    'WED': { title: "STRENGTH & POWER DAY TWO", focus: "BOX JUMPS", protocol: "4 Sets | 9/6 Reps | 90s Rest", mode: "rest90", exercises: [{ss:"A",name:"Back Squat", det:"9 Reps / 90s"}, {ss:"A",name:"Box Jumps", det:"6 Reps"}, {ss:"B",name:"Rows", det:"9 Reps / 90s"}, {ss:"B",name:"Swings", det:"6 Reps"}, {ss:"C",name:"Sandbag Carry", det:"60s / 90s"}, {ss:"C",name:"Waiter Carry", det:"60s"}, {ss:"D",name:"DB Snatch", det:"6 Reps / 90s"}, {ss:"D",name:"Box Jumps (High)", det:"6 Reps"}] },
+                    'FRI': { title: "STRENGTH & POWER DAY THREE", focus: "BOX / SANDBAG", protocol: "4 Sets | 9/6 Reps | 90s Rest", mode: "rest90", exercises: [{ss:"A",name:"Sumo Deadlift", det:"9 Reps / 90s"}, {ss:"A",name:"Box Jumps", det:"6 Reps"}, {ss:"B",name:"Incline Press", det:"9 Reps / 90s"}, {ss:"B",name:"Push Press", det:"6 Reps"}, {ss:"C",name:"Sandbag Lunge", det:"9/Leg / 90s"}, {ss:"C",name:"Farmer Carry", det:"Max"}, {ss:"D",name:"Close Grip Bench", det:"9 Reps / 90s"}, {ss:"D",name:"Rebound Jump", det:"6 Reps"}] }
+                },
+                3: {
+                    'MON': { title: "ENDURANCE & STABILITY DAY ONE", focus: "LINEAR CIRCUIT", protocol: "Intervals | 45s Work / 15s Rest", mode: "interval45", exercises: [
+                        {ss:"1",name:"Barbell RDL", det:"45s"}, {ss:"2",name:"Push Press", det:"45s"}, 
+                        {ss:"3",name:"DB Bench", det:"45s"}, {ss:"4",name:"BB Split Squat", det:"45s"}, 
+                        {ss:"5",name:"DB Snatch", det:"45s"}, {ss:"6",name:"BB OHP", det:"45s"}, 
+                        {ss:"7",name:"Suitcase Carry", det:"45s"}, {ss:"8",name:"Bodyweight Core", det:"45s"}
+                    ]},
+                    'WED': { title: "ENDURANCE & STABILITY DAY TWO", focus: "LINEAR CIRCUIT", protocol: "Intervals | 45s Work / 15s Rest", mode: "interval45", exercises: [
+                        {ss:"1",name:"Back Squat", det:"45s"}, {ss:"2",name:"Barbell Row", det:"45s"}, 
+                        {ss:"3",name:"KB Swings", det:"45s"}, {ss:"4",name:"Rev Curl", det:"45s"}, 
+                        {ss:"5",name:"DB Step Up", det:"45s"}, {ss:"6",name:"Glute Bridge", det:"45s"}, 
+                        {ss:"7",name:"Waiter Carry", det:"45s"}, {ss:"8",name:"Bodyweight Core", det:"45s"}
+                    ]},
+                    'FRI': { title: "ENDURANCE & STABILITY DAY THREE", focus: "LINEAR CIRCUIT", protocol: "Intervals | 45s Work / 15s Rest", mode: "interval45", exercises: [
+                        {ss:"1",name:"Sumo DL", det:"45s"}, {ss:"2",name:"Incline Bench", det:"45s"}, 
+                        {ss:"3",name:"Good Morning", det:"45s"}, {ss:"4",name:"Close Grip", det:"45s"}, 
+                        {ss:"5",name:"DB Snatch", det:"45s"}, {ss:"6",name:"BB OHP", det:"45s"}, 
+                        {ss:"7",name:"Alt Carry", det:"45s"}, {ss:"8",name:"Bodyweight Core", det:"45s"}
+                    ]}
+                },
+                4: {
+                    'MON': { title: "METABOLIC CONDITIONING DAY ONE", focus: "CHIPPER", protocol: "For Time | 25 Reps Each", mode: "fortime", exercises: [{ss:"-",name:"BB Thrusters", det:"25 Reps"}, {ss:"-",name:"Box Jumps", det:"25 Reps"}, {ss:"-",name:"Slam Ball", det:"25 Reps"}, {ss:"-",name:"Sandbag Clean", det:"25 Reps"}, {ss:"-",name:"Pull-ups", det:"25 Reps"}, {ss:"-",name:"Dips", det:"25 Reps"}] },
+                    'WED': { title: "METABOLIC CONDITIONING DAY TWO", focus: "EMOM 20", protocol: "EMOM 20 Min | 4 Rounds", mode: "emom-custom", duration: 20, exercises: [{ss:"1",name:"Hang Power Clean", det:"12 Reps"}, {ss:"2",name:"KB Swings", det:"15 Reps"}, {ss:"3",name:"Box Jumps", det:"12 Reps"}, {ss:"4",name:"V-Ups", det:"20 Reps"}, {ss:"5",name:"Rest", det:"60s"}] },
+                    'FRI': { title: "METABOLIC CONDITIONING DAY THREE", focus: "3 ROUNDS FOR TIME", protocol: "3 Rounds For Time", mode: "fortime", exercises: [{ss:"-",name:"Barbell Deadlift", det:"15 Reps"}, {ss:"-",name:"Slam Ball", det:"20 Reps"}, {ss:"-",name:"Farmer's Carry", det:"60s"}, {ss:"-",name:"Toes to Bar", det:"15 Reps"}] }
+                }
+            }
+        };
+
+        let currentTrack = 'BW';
+        let currentWeek = 1;
+        let currentDay = 'MON';
+        let timerInterval;
+        let isRunning = false;
+
+        function loadProgram(speakTitle = false) {
+            currentTrack = document.getElementById('trackSelect').value;
+            renderView(speakTitle);
+        }
+
+        function setWeek(wk) {
+            currentWeek = wk;
+            for(let i=1; i<=4; i++) {
+                let btn = document.getElementById(`w${i}-btn`);
+                if(i === wk) { btn.classList.replace('inactive-tab','active-tab'); } 
+                else { btn.classList.replace('active-tab','inactive-tab'); }
+            }
+            renderView(true);
+        }
+
+        function setDay(d) {
+            currentDay = d;
+            ['MON','WED','FRI'].forEach(day => {
+                let btn = document.getElementById(`d-${day.toLowerCase()}`);
+                if(day === d) { btn.classList.replace('text-gray-600','text-genius-gold'); btn.classList.replace('border-transparent','border-genius-gold'); } 
+                else { btn.classList.replace('text-genius-gold','text-gray-600'); btn.classList.replace('border-genius-gold','border-transparent'); }
+            });
+            renderView(true);
+        }
+
+        function renderView(speakTitle) {
+            if (!PROGRAMS[currentTrack][currentWeek] || !PROGRAMS[currentTrack][currentWeek][currentDay]) {
+                document.getElementById('workout-title').innerText = "REST DAY";
+                document.getElementById('exercise-list').innerHTML = "<tr><td colspan='3' class='text-center text-gray-500'>Active Recovery</td></tr>";
+                return;
+            }
+
+            let program = PROGRAMS[currentTrack][currentWeek][currentDay];
+            document.getElementById('workout-title').innerText = program.title;
+            document.getElementById('workout-focus').innerText = program.focus || "TRAINING";
+            document.getElementById('protocol-text').innerText = program.protocol;
+
+            let btnText = "START";
+            let modeLabel = "READY";
+            
+            // Dynamic Button Label Logic
+            if (program.mode === "rest20") { btnText = "REST (20s)"; modeLabel = "HYPERTROPHY TIMER"; }
+            else if (program.mode === "rest90") { btnText = "REST (90s)"; modeLabel = "STRENGTH TIMER"; }
+            else if (program.mode === "emom18") { btnText = "START EMOM"; modeLabel = "18 MIN EMOM"; }
+            else if (program.mode === "amrap20") { btnText = "START 20 MIN"; modeLabel = "AMRAP COUNTDOWN"; }
+            else if (program.mode === "amrap15") { btnText = "START 15 MIN"; modeLabel = "AMRAP COUNTDOWN"; }
+            else if (program.mode === "amrap12") { btnText = "START 12 MIN"; modeLabel = "AMRAP COUNTDOWN"; }
+            else if (program.mode === "emom-custom") { btnText = "START EMOM"; modeLabel = `${program.duration} MIN EMOM`; }
+            else if (program.mode === "fortime") { btnText = "START CLOCK"; modeLabel = "STOPWATCH"; }
+            else if (program.mode === "interval45") { btnText = "START INTERVAL"; modeLabel = "45s WORK / 15s REST"; }
+            
+            document.getElementById('btn-main-text').innerText = btnText;
+            document.getElementById('timer-mode-label').innerText = modeLabel;
+
+            let html = "";
+            program.exercises.forEach(ex => {
+                let ssColorClass = "ss-tint-A"; // Default or Odd
+                let ssLetter = ex.ss.charAt(0);
+                
+                // Color Logic: Tint 'B' and 'D' OR Even Numbers (2, 4, 6, 8)
+                if (ssLetter === 'B' || ssLetter === 'D' || ['2','4','6','8'].includes(ssLetter)) {
+                    ssColorClass = "ss-tint-B";
+                }
+                
+                html += `<tr class="${ssColorClass}"><td class="text-genius-gold font-bold text-xs">${ex.ss}</td><td class="font-bold text-white text-xs tracking-wide">${ex.name}</td><td class="text-gray-400 text-[10px] font-mono">${ex.det}</td></tr>`;
+            });
+            document.getElementById('exercise-list').innerHTML = html;
+            
+            if(speakTitle) speak(program.title);
+        }
+
+        function openTimer() {
+            document.getElementById('corner-timer').classList.remove('timer-hidden');
+            document.getElementById('corner-timer').classList.add('timer-visible');
+            document.getElementById('launch-btn').classList.add('hidden');
+        }
+
+        function closeTimer() {
+            document.getElementById('corner-timer').classList.remove('timer-visible');
+            document.getElementById('corner-timer').classList.add('timer-hidden');
+            document.getElementById('launch-btn').classList.remove('hidden');
+            resetTimer();
+        }
+
+        function handleTimerAction() {
+            if (isRunning) { stopTimer(); return; }
+            
+            let program = PROGRAMS[currentTrack][currentWeek][currentDay];
+            // No prep for dedicated rest timers
+            if (program.mode === "rest20" || program.mode === "rest90") {
+                startMainTimer(); 
+            } else {
+                startSequence(); 
+            }
+        }
+
+        function startSequence() {
+            let program = PROGRAMS[currentTrack][currentWeek][currentDay];
+            // Determine prep voice logic based on mode
+            if ((program.mode === "emom18" || program.mode === "emom-custom") && program.exercises[0]) {
+               // wait for countdown
+            } else {
+               speak("Ten seconds.");
+            }
+
+            let prep = 10;
+            document.getElementById('timer-display').innerText = `00:${prep}`;
+            document.getElementById('timer-display').className = "font-mech text-5xl font-bold text-blue-500 tabular-nums leading-none timer-prep";
+            
+            let prepInterval = setInterval(() => {
+                prep--;
+                document.getElementById('timer-display').innerText = `00:0${prep}`;
+                
+                // EMOM Voice Logic: Pre-start Announce
+                if ((program.mode === "emom18" || program.mode === "emom-custom") && prep === 5 && program.exercises[0]) {
+                    speak("Starting with " + program.exercises[0].name);
+                } else if (prep === 3) speak("Three");
+                else if (prep === 2) speak("Two");
+                else if (prep === 1) speak("One");
+                
+                if (prep <= 0) { clearInterval(prepInterval); startMainTimer(); }
+            }, 1000);
+        }
+
+        function startMainTimer() {
+            isRunning = true;
+            document.getElementById('btn-main-text').innerText = "STOP";
+            let program = PROGRAMS[currentTrack][currentWeek][currentDay];
+            let mode = program.mode;
+            
+            if (mode === "rest20" || mode === "rest90") speak("Rest.");
+            else speak("Work.");
+
+            if (mode === "rest20") startCountdown(20, "rest");
+            else if (mode === "rest90") startCountdown(90, "rest");
+            else if (mode === "amrap20") startCountdown(1200, "work");
+            else if (mode === "amrap15") startCountdown(900, "work");
+            else if (mode === "amrap12") startCountdown(720, "work");
+            else if (mode === "emom18") startEMOM(18); 
+            else if (mode === "emom-custom") startEMOM(program.duration);
+            else if (mode === "interval45") startIntervalLoop(45, 15);
+            else startStopwatch();
+        }
+
+        function startCountdown(duration, type) {
+            let timeLeft = duration;
+            updateDisplay(timeLeft, type);
+            timerInterval = setInterval(() => {
+                timeLeft--;
+                updateDisplay(timeLeft, type);
+                
+                if (timeLeft === 3) speak("Three");
+                if (timeLeft === 2) speak("Two");
+                if (timeLeft === 1) speak("One");
+                
+                if (timeLeft <= 0) { 
+                    clearInterval(timerInterval); 
+                    if (type === "rest") speak("Begin next set.");
+                    else speak("Stop."); 
+                    isRunning = false; 
+                    document.getElementById('btn-main-text').innerText = "RESET"; 
+                }
+            }, 1000);
+        }
+
+        function startEMOM(rounds) {
+            let currentRound = 1;
+            let cycleTime = 60;
+            let program = PROGRAMS[currentTrack][currentWeek][currentDay];
+            let exerciseCount = program.exercises.length;
+            
+            const updateMovementText = (roundNum) => {
+                let index = (roundNum - 1) % exerciseCount;
+                let moveName = program.exercises[index].name;
+                document.getElementById('movement-display').innerText = moveName;
+                document.getElementById('movement-display').classList.remove('hidden');
+            };
+
+            document.getElementById('cycle-display').classList.remove('hidden');
+            document.getElementById('cycle-display').innerText = `ROUND ${currentRound}/${rounds}`;
+            updateMovementText(currentRound);
+            updateDisplay(cycleTime, "work");
+            
+            timerInterval = setInterval(() => {
+                cycleTime--;
+                updateDisplay(cycleTime, "work");
+                
+                // Smart "Up Next"
+                if (cycleTime === 5) {
+                    let nextIndex = currentRound % exerciseCount; 
+                    let nextName = program.exercises[nextIndex].name;
+                    speak("Up next " + nextName);
+                }
+                
+                if (cycleTime === 3) speak("Three");
+                if (cycleTime === 2) speak("Two");
+                if (cycleTime === 1) speak("One");
+                
+                if (cycleTime <= 0) {
+                    currentRound++;
+                    if (currentRound > rounds) {
+                        clearInterval(timerInterval);
+                        speak("Workout Complete.");
+                        isRunning = false;
+                        document.getElementById('btn-main-text').innerText = "RESET";
+                    } else {
+                        cycleTime = 60;
+                        document.getElementById('cycle-display').innerText = `ROUND ${currentRound}/${rounds}`;
+                        updateMovementText(currentRound);
+                        speak("Work."); 
+                    }
+                }
+            }, 1000);
+        }
+
+        function startIntervalLoop(work, rest) {
+            let isWork = true;
+            let cycleTime = work;
+            updateDisplay(cycleTime, "work");
+            timerInterval = setInterval(() => {
+                cycleTime--;
+                updateDisplay(cycleTime, isWork ? "work" : "rest");
+                if (cycleTime === 3) speak("Three");
+                if (cycleTime === 2) speak("Two");
+                if (cycleTime === 1) speak("One");
+                if (cycleTime <= 0) {
+                    isWork = !isWork;
+                    cycleTime = isWork ? work : rest;
+                    speak(isWork ? "Work." : "Rest.");
+                    updateDisplay(cycleTime, isWork ? "work" : "rest");
+                }
+            }, 1000);
+        }
+
+        function startStopwatch() {
+            let seconds = 0;
+            document.getElementById('timer-display').className = "font-mech text-5xl font-bold text-white tabular-nums leading-none";
+            timerInterval = setInterval(() => {
+                seconds++;
+                let m = Math.floor(seconds / 60).toString().padStart(2, '0');
+                let s = (seconds % 60).toString().padStart(2, '0');
+                document.getElementById('timer-display').innerText = `${m}:${s}`;
+            }, 1000);
+        }
+
+        function updateDisplay(seconds, type) {
+            let m = Math.floor(seconds / 60).toString().padStart(2, '0');
+            let s = (seconds % 60).toString().padStart(2, '0');
+            document.getElementById('timer-display').innerText = `${m}:${s}`;
+            if (type === "work") document.getElementById('timer-display').className = "font-mech text-5xl font-bold text-genius-gold tabular-nums leading-none timer-work";
+            else document.getElementById('timer-display').className = "font-mech text-5xl font-bold text-genius-garnet tabular-nums leading-none";
+        }
+
+        function stopTimer() {
+            isRunning = false;
+            clearInterval(timerInterval);
+            document.getElementById('btn-main-text').innerText = "RESUME";
+        }
+
+        function resetTimer() {
+            stopTimer();
+            document.getElementById('timer-display').innerText = "00:00";
+            document.getElementById('timer-display').className = "font-mech text-5xl font-bold text-white tabular-nums leading-none";
+            document.getElementById('cycle-display').classList.add('hidden');
+            document.getElementById('movement-display').classList.add('hidden');
+            document.getElementById('btn-main-text').innerText = "START";
+        }
+
+        function speak(text) {
+            if(!document.getElementById('voice-toggle').checked) return;
+            window.speechSynthesis.cancel();
+            const utterance = new SpeechSynthesisUtterance(text);
+            utterance.rate = 1.1; 
+            window.speechSynthesis.speak(utterance);
+        }
+
+        loadProgram();
+    </script>
+</body>
+</html>
